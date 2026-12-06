@@ -5,7 +5,7 @@ import {
   createContact,
   updateContact,
   deleteContact,
-} from "../services/contactsApi";
+} from "../services/contactsStorage";
 import { contactsReducer, initialState } from "../reducers/contactsReducer";
 
 export const ContactsContext = createContext(null);

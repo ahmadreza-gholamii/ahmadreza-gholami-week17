@@ -1,1 +1,1 @@
-Create Content App with Context and json-server
+Create Content App with Context and local-storage
