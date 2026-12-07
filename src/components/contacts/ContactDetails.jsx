@@ -21,6 +21,8 @@ function ContactDetails() {
 
   const contact = contacts.find((contact) => contact.id === id);
 
+  if (!contact && contacts.isDeleted) navigate("/");
+
   if (loading || error || !contact) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-100 px-5 text-slate-900 dark:bg-slate-950 dark:text-white">
