@@ -1,26 +1,31 @@
 import { FiCheck } from "react-icons/fi";
+import { useLanguage } from "../../../context/LanguageContext";
 
-const steps = ["Details", "More info", "Avatar"];
+const steps = ["form.stepDetails", "form.stepMoreInfo", "form.stepAvatar"];
 
 // eslint-disable-next-line react/prop-types
 function ProgressIndicator({ step }) {
+  const { t, formatNumber } = useLanguage();
+
   return (
     <div className="mb-6 px-2">
       <div className="relative flex items-center justify-between">
-        <div className="absolute left-4 right-4 top-4 h-0.5 bg-slate-200 dark:bg-slate-700">
+        <div className="absolute start-4 end-4 top-4 h-0.5 bg-slate-200 dark:bg-slate-700">
           <div
-            className="h-full bg-sky-500 transition-[width] duration-500 ease-in-out"
-            style={{ width: `${((step - 1) / (steps.length - 1)) * 100}%` }}
+            className="h-full origin-left bg-sky-500 transition-transform duration-500 ease-in-out rtl:origin-right"
+            style={{
+              transform: `scaleX(${(step - 1) / (steps.length - 1)})`,
+            }}
           />
         </div>
-        {steps.map((label, index) => {
+        {steps.map((labelKey, index) => {
           const number = index + 1;
           const isComplete = step > number;
           const isActive = step === number;
 
           return (
             <div
-              key={label}
+              key={labelKey}
               className="relative z-10 flex min-w-0 flex-col items-center gap-2"
             >
               <span
@@ -31,7 +36,11 @@ function ProgressIndicator({ step }) {
                 }`}
                 aria-current={isActive ? "step" : undefined}
               >
-                {isComplete ? <FiCheck aria-hidden="true" size={15} /> : number}
+                {isComplete ? (
+                  <FiCheck aria-hidden="true" size={15} />
+                ) : (
+                  formatNumber(number)
+                )}
               </span>
               <span
                 className={`text-xs font-medium ${
@@ -40,7 +49,7 @@ function ProgressIndicator({ step }) {
                     : "text-slate-500 dark:text-slate-400"
                 }`}
               >
-                {label}
+                {t(labelKey)}
               </span>
             </div>
           );

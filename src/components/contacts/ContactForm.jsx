@@ -1,12 +1,17 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useState } from "react";
-import { validateNoRepeat, validation } from "../../utils/validation";
+import { validateNoRepeat } from "../../utils/validation";
 import ProgressIndicator from "./contact-form/ProgressIndicator";
 import PrimaryFields from "./contact-form/PrimaryFields";
 import OptionalFields from "./contact-form/OptionalFields";
 import AvatarPicker from "./contact-form/AvatarPicker";
 import FormActions from "./contact-form/FormActions";
 import { useContacts } from "../../hooks/useContacts";
+import { useForm } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
+import contactSchema from "../../schema/contactSchema";
+import { useLanguage } from "../../context/LanguageContext";
+import { localizeError } from "../../i18n/errors";
 
 const initialFormData = {
   fullName: "",
@@ -19,22 +24,34 @@ const initialFormData = {
   isFavorite: false,
 };
 
-const initialErrors = { fullName: "", email: "", phone: "" };
-
 function ContactForm({ setModalOpen, selectedContact }) {
   const { contacts, saveContact } = useContacts();
+  const { t } = useLanguage();
   const isEditing = Boolean(selectedContact);
-  const [formData, setFormData] = useState(initialFormData);
   const [step, setStep] = useState(1);
-  const [errors, setErrors] = useState(initialErrors);
-  const [submitError, setSubmitError] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    reset,
+    trigger,
+    setError,
+    clearErrors,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: yupResolver(contactSchema),
+    mode: "onChange",
+    defaultValues: initialFormData,
+  });
+
+  const fullName = watch("fullName") || "";
+  const avatar = watch("avatar");
+  const optionalValues = watch(["email", "company", "job", "notes"]);
 
   useEffect(() => {
-    setErrors(initialErrors);
-    setSubmitError("");
-    setStep(1);
-    setFormData(
+    reset(
       selectedContact
         ? {
             ...initialFormData,
@@ -43,85 +60,75 @@ function ContactForm({ setModalOpen, selectedContact }) {
           }
         : initialFormData,
     );
-  }, [selectedContact]);
-
-  const changeHandler = (event) => {
-    const { name, value } = event.target;
-    setFormData((previous) => ({ ...previous, [name]: value }));
-    if (name in errors) {
-      setErrors((previous) => ({
-        ...previous,
-        [name]: validation(name, value),
-      }));
-    }
-  };
-
-  const validateFields = (fields) => {
-    const newErrors = { ...errors };
-    fields.forEach((field) => {
-      newErrors[field] = validation(field, formData[field]);
-    });
-    setErrors(newErrors);
-    return fields.every((field) => !newErrors[field]);
-  };
+    clearErrors();
+    setSubmitError(null);
+    setStep(1);
+  }, [selectedContact, reset, clearErrors]);
 
   const validatePhoneIsUnique = () => {
-    const phoneError = validateNoRepeat(
+    const phoneErrorKey = validateNoRepeat(
       "phone",
-      formData.phone,
+      watch("phone"),
       contacts,
       selectedContact,
     );
-    setErrors((previous) => ({ ...previous, phone: phoneError }));
-    return !phoneError;
+    const phoneError = phoneErrorKey ? t(phoneErrorKey) : "";
+
+    if (phoneError) {
+      setError("phone", {
+        type: "manual",
+        message: phoneError,
+      });
+      return false;
+    }
+
+    clearErrors("phone");
+    return true;
   };
 
-  const submitHandler = async (event) => {
-    event.preventDefault();
-    if (isSubmitting) return;
-    if (!validateFields(["fullName", "phone", "email"])) return;
+  const submitHandler = async (data) => {
     if (!validatePhoneIsUnique()) return;
 
-    setSubmitError("");
-    setIsSubmitting(true);
+    setSubmitError(null);
+
     try {
-      await saveContact(formData, selectedContact);
+      await saveContact(data, selectedContact);
       setModalOpen(false);
     } catch (error) {
-      setSubmitError(error.message || "Could not save contact. Please try again.");
-    } finally {
-      setIsSubmitting(false);
+      setSubmitError(error);
     }
   };
 
-  const goToOptionalStep = () => {
-    if (
-      validateFields(["fullName", "phone"]) &&
-      validatePhoneIsUnique()
-    ) {
-      setStep(2);
-    }
+  const handleFormSubmit = handleSubmit(submitHandler);
+
+  const goToOptionalStep = async () => {
+    const isValid = await trigger(["fullName", "phone"]);
+
+    if (!isValid) return;
+    if (!validatePhoneIsUnique()) return;
+
+    setStep(2);
   };
 
-  const goToAvatarStep = () => {
-    if (!formData.email.trim() || !validation("email", formData.email)) {
-      setStep(3);
-    } else {
-      setErrors((previous) => ({
-        ...previous,
-        email: validation("email", formData.email),
-      }));
-    }
+  const goToAvatarStep = async () => {
+    const isEmailValid = await trigger("email");
+    if (!isEmailValid) return;
+    setStep(3);
+  };
+
+  const skipToAvatarStep = () => {
+    setStep(3);
   };
 
   const setAvatar = (avatar) => {
-    setFormData((previous) => ({ ...previous, avatar }));
+    setValue("avatar", avatar, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
   };
 
-  const optionalValues = ["email", "company", "job", "notes"];
-  const hasOptionalValue = optionalValues.some((field) =>
-    formData[field].trim(),
-  );
+  const hasOptionalValue = optionalValues.some((value) => value?.trim());
+
   const actionMode = isEditing
     ? "edit"
     : step === 1
@@ -129,18 +136,20 @@ function ContactForm({ setModalOpen, selectedContact }) {
       : step === 2
         ? "optional"
         : "avatar";
+  const isFinalStep = isEditing || step === 3;
+
   const primaryLabel = isEditing
-    ? "Save changes"
+    ? t("form.saveChanges")
     : step === 1
-      ? "Next"
+      ? t("form.next")
       : step === 2
         ? hasOptionalValue
-          ? "Next"
-          : "Skip"
-        : "Create";
+          ? t("form.next")
+          : t("form.skip")
+        : t("form.create");
 
   return (
-    <form onSubmit={submitHandler}>
+    <form onSubmit={handleFormSubmit}>
       {!isEditing && <ProgressIndicator step={step} />}
 
       <div
@@ -153,27 +162,19 @@ function ContactForm({ setModalOpen, selectedContact }) {
             role="alert"
             className="mb-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:bg-rose-400/10 dark:text-rose-300"
           >
-            {submitError}
+            {localizeError(submitError, t, "error.saveFailed")}
           </p>
         )}
         {isEditing ? (
           <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
-            <PrimaryFields
-              formData={formData}
-              errors={errors}
-              onChange={changeHandler}
-            />
+            <PrimaryFields register={register} errors={errors} />
             <div className="sm:col-span-2">
-              <OptionalFields
-                formData={formData}
-                errors={errors}
-                onChange={changeHandler}
-              />
+              <OptionalFields register={register} errors={errors} />
             </div>
             <div className="sm:col-span-2">
               <AvatarPicker
-                value={formData.avatar}
-                fullName={formData.fullName || "Contact"}
+                value={avatar}
+                fullName={fullName || t("contact.generic")}
                 onChange={setAvatar}
                 compact
               />
@@ -181,34 +182,34 @@ function ContactForm({ setModalOpen, selectedContact }) {
           </div>
         ) : step === 1 ? (
           <div className="grid gap-4 sm:grid-cols-2">
-            <PrimaryFields
-              formData={formData}
-              errors={errors}
-              onChange={changeHandler}
-            />
+            <PrimaryFields register={register} errors={errors} />
           </div>
         ) : step === 2 ? (
-          <OptionalFields
-            formData={formData}
-            errors={errors}
-            onChange={changeHandler}
-          />
+          <OptionalFields register={register} errors={errors} />
         ) : (
           <AvatarPicker
-            value={formData.avatar}
-            fullName={formData.fullName || "New contact"}
+            value={avatar}
+            fullName={fullName || t("contact.new")}
             onChange={setAvatar}
           />
         )}
       </div>
-
       <FormActions
         mode={actionMode}
         primaryLabel={primaryLabel}
         isSubmitting={isSubmitting}
+        isFinalStep={isFinalStep}
         onCancel={() => setModalOpen(false)}
         onBack={step > 1 && !isEditing ? () => setStep(step - 1) : undefined}
-        onPrimary={step === 1 ? goToOptionalStep : goToAvatarStep}
+        onPrimary={
+          isFinalStep
+            ? handleFormSubmit
+            : step === 1
+              ? goToOptionalStep
+              : hasOptionalValue
+                ? goToAvatarStep
+                : skipToAvatarStep
+        }
       />
     </form>
   );

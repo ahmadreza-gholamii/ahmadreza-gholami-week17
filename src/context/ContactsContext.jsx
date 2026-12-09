@@ -1,4 +1,10 @@
-import { createContext, useCallback, useEffect, useReducer } from "react";
+import {
+  createContext,
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+} from "react";
 import toast from "react-hot-toast";
 import {
   getContacts,
@@ -7,12 +13,20 @@ import {
   deleteContact,
 } from "../services/contactsApi";
 import { contactsReducer, initialState } from "../reducers/contactsReducer";
+import { useLanguage } from "./LanguageContext";
+import { getErrorDescriptor } from "../i18n/errors";
 
 export const ContactsContext = createContext(null);
 
 // eslint-disable-next-line react/prop-types
 export function ContactsProvider({ children }) {
   const [state, dispatch] = useReducer(contactsReducer, initialState);
+  const { t } = useLanguage();
+  const translateRef = useRef(t);
+
+  useEffect(() => {
+    translateRef.current = t;
+  }, [t]);
 
   const refreshContacts = useCallback(async () => {
     try {
@@ -20,8 +34,8 @@ export function ContactsProvider({ children }) {
       const data = await getContacts();
       dispatch({ type: "FETCH_SUCCESS", payload: data });
     } catch (error) {
-      dispatch({ type: "FETCH_ERROR", payload: error.message });
-      toast.error("Could not load contacts");
+      dispatch({ type: "FETCH_ERROR", payload: getErrorDescriptor(error) });
+      toast.error(translateRef.current("error.loadFailed"));
     }
   }, []);
 
@@ -36,7 +50,7 @@ export function ContactsProvider({ children }) {
           type: "UPDATE_CONTACT",
           payload: updatedContact,
         });
-        toast.success("Contact Updated");
+        toast.success(t("toast.contactUpdated"));
         return updatedContact;
       }
 
@@ -52,11 +66,11 @@ export function ContactsProvider({ children }) {
         type: "ADD_CONTACT",
         payload: createdContact,
       });
-      toast.success("Contact Created");
+      toast.success(t("toast.contactCreated"));
       return createdContact;
     } catch (error) {
-      dispatch({ type: "FETCH_ERROR", payload: error.message });
-      toast.error("Could not save contact");
+      dispatch({ type: "FETCH_ERROR", payload: getErrorDescriptor(error) });
+      toast.error(t("error.saveFailed"));
       throw error;
     }
   };
@@ -71,10 +85,10 @@ export function ContactsProvider({ children }) {
         type: "SOFT_DELETE_CONTACTS",
         payload: selectedIds,
       });
-      toast.success("Contact(s) moved to trash!");
+      toast.success(t("toast.movedToTrash"));
     } catch (error) {
-      dispatch({ type: "FETCH_ERROR", payload: error.message });
-      toast.error("Could not move contacts to trash");
+      dispatch({ type: "FETCH_ERROR", payload: getErrorDescriptor(error) });
+      toast.error(t("error.moveToTrashFailed"));
       throw error;
     }
   };
@@ -89,10 +103,10 @@ export function ContactsProvider({ children }) {
         type: "RESTORE_CONTACTS",
         payload: selectedIds,
       });
-      toast.success("Contact Restored");
+      toast.success(t("toast.contactRestored"));
     } catch (error) {
-      dispatch({ type: "FETCH_ERROR", payload: error.message });
-      toast.error("Could not restore contacts");
+      dispatch({ type: "FETCH_ERROR", payload: getErrorDescriptor(error) });
+      toast.error(t("error.restoreFailed"));
       throw error;
     }
   };
@@ -105,10 +119,10 @@ export function ContactsProvider({ children }) {
         type: "PERMANENT_DELETE_CONTACTS",
         payload: selectedIds,
       });
-      toast.success("Contact Deleted Permanently");
+      toast.success(t("toast.contactDeleted"));
     } catch (error) {
-      dispatch({ type: "FETCH_ERROR", payload: error.message });
-      toast.error("Could not delete contacts");
+      dispatch({ type: "FETCH_ERROR", payload: getErrorDescriptor(error) });
+      toast.error(t("error.permanentDeleteFailed"));
       throw error;
     }
   };
@@ -125,8 +139,8 @@ export function ContactsProvider({ children }) {
         payload: updatedContact,
       });
     } catch (error) {
-      dispatch({ type: "FETCH_ERROR", payload: error.message });
-      toast.error("Could not update favorite");
+      dispatch({ type: "FETCH_ERROR", payload: getErrorDescriptor(error) });
+      toast.error(t("error.favoriteFailed"));
       throw error;
     }
   };
@@ -142,7 +156,7 @@ export function ContactsProvider({ children }) {
   const value = {
     contacts: state.contacts,
     loading: state.loading,
-    error: state.error,
+    error: state.error ? t(state.error.key, state.error.values) : null,
     dispatch,
     refreshContacts,
     saveContact,

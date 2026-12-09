@@ -28,6 +28,7 @@ export function contactsReducer(state, action) {
       return {
         ...state,
         contacts: [...state.contacts, action.payload],
+        error: null,
       };
     case "UPDATE_CONTACT":
       return {
@@ -37,6 +38,7 @@ export function contactsReducer(state, action) {
             ? { ...contact, ...action.payload }
             : contact,
         ),
+        error: null,
       };
     case "TOGGLE_FAVORITE":
       return {
@@ -46,6 +48,7 @@ export function contactsReducer(state, action) {
             ? { ...contact, isFavorite: !contact.isFavorite }
             : contact,
         ),
+        error: null,
       };
     case "SOFT_DELETE_CONTACTS":
       return {
@@ -55,6 +58,7 @@ export function contactsReducer(state, action) {
             ? { ...contact, isDeleted: true }
             : contact,
         ),
+        error: null,
       };
     case "RESTORE_CONTACTS":
       return {
@@ -64,6 +68,7 @@ export function contactsReducer(state, action) {
             ? { ...contact, isDeleted: false }
             : contact,
         ),
+        error: null,
       };
     case "PERMANENT_DELETE_CONTACTS":
       return {
@@ -71,6 +76,7 @@ export function contactsReducer(state, action) {
         contacts: state.contacts.filter(
           (contact) => !action.payload.includes(contact.id),
         ),
+        error: null,
       };
     case "CLEAR_ERROR":
       return {

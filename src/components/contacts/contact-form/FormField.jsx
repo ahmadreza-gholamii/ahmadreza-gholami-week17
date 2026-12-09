@@ -1,4 +1,4 @@
-// eslint-disable-next-line react/prop-types
+/* eslint-disable react/prop-types */
 function FormField({ id, label, Icon, error, className = "", children }) {
   return (
     <div className={`min-w-0 ${className}`}>
@@ -12,7 +12,15 @@ function FormField({ id, label, Icon, error, className = "", children }) {
         {label}
       </label>
       {children}
-      {error && <p className="mt-1.5 text-xs text-rose-600">{error}</p>}
+      {error && (
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="mt-1.5 text-xs text-rose-600"
+        >
+          {error}
+        </p>
+      )}
     </div>
   );
 }

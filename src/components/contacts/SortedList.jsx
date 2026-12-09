@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { useLanguage } from "../../context/LanguageContext";
 
 // eslint-disable-next-line react/prop-types
 function SortedList({ isSortOpen, setIsSortOpen, sortType, setSortType }) {
+  const { language, t } = useLanguage();
   const sortButtonRef = useRef(null);
   const [menuPosition, setMenuPosition] = useState(null);
 
@@ -15,10 +17,9 @@ function SortedList({ isSortOpen, setIsSortOpen, sortType, setSortType }) {
       const viewportWidth = document.documentElement.clientWidth;
       const viewportHeight = document.documentElement.clientHeight;
       const menuWidth = Math.min(208, viewportWidth - 16);
-      const left = Math.max(
-        8,
-        Math.min(triggerRect.left, viewportWidth - menuWidth - 8),
-      );
+      const menuLeft =
+        language === "fa" ? triggerRect.right - menuWidth : triggerRect.left;
+      const left = Math.max(8, Math.min(menuLeft, viewportWidth - menuWidth - 8));
       const menuHeight = Math.min(250, viewportHeight - 16);
       const belowTop = triggerRect.bottom + 8;
       const top =
@@ -41,10 +42,10 @@ function SortedList({ isSortOpen, setIsSortOpen, sortType, setSortType }) {
       window.removeEventListener("resize", updateMenuPosition);
       window.removeEventListener("scroll", updateMenuPosition, true);
     };
-  }, [isSortOpen]);
+  }, [isSortOpen, language]);
 
   const optionClass = (isActive) =>
-    `flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition ${
+    `flex w-full items-center justify-between rounded-lg px-3 py-2 text-start text-sm transition ${
       isActive
         ? "bg-sky-50 font-medium text-sky-700 dark:bg-sky-400/10 dark:text-sky-200"
         : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
@@ -60,7 +61,7 @@ function SortedList({ isSortOpen, setIsSortOpen, sortType, setSortType }) {
         aria-expanded={isSortOpen}
         className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
       >
-        Sort
+        {t("sort.trigger")}
       </button>
       {isSortOpen && menuPosition && (
         <div
@@ -73,30 +74,32 @@ function SortedList({ isSortOpen, setIsSortOpen, sortType, setSortType }) {
           }}
         >
           <p className="px-3 py-2 text-xs font-semibold text-slate-400">
-            SORT BY DATE
+            {t("sort.byDate")}
           </p>
           <button
             type="button"
+            role="menuitem"
             onClick={() => {
               setSortType("date-desc");
               setIsSortOpen(false);
             }}
             className={optionClass(sortType === "date-desc")}
           >
-            Newest
+            {t("sort.newest")}
             {sortType === "date-desc" && (
               <span className="h-2 w-2 rounded-full bg-green-500" />
             )}
           </button>
           <button
             type="button"
+            role="menuitem"
             onClick={() => {
               setSortType("date-asc");
               setIsSortOpen(false);
             }}
             className={optionClass(sortType === "date-asc")}
           >
-            Oldest
+            {t("sort.oldest")}
             {sortType === "date-asc" && (
               <span className="h-2 w-2 rounded-full bg-green-500" />
             )}
@@ -104,30 +107,32 @@ function SortedList({ isSortOpen, setIsSortOpen, sortType, setSortType }) {
           <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
 
           <p className="px-3 py-2 text-xs font-semibold text-slate-400">
-            SORT BY NAME
+            {t("sort.byName")}
           </p>
           <button
             type="button"
+            role="menuitem"
             onClick={() => {
               setSortType("name-asc");
               setIsSortOpen(false);
             }}
             className={optionClass(sortType === "name-asc")}
           >
-            Name (A - Z)
+            {t("sort.nameAscending")}
             {sortType === "name-asc" && (
               <span className="h-2 w-2 rounded-full bg-green-500" />
             )}
           </button>
           <button
             type="button"
+            role="menuitem"
             onClick={() => {
               setSortType("name-desc");
               setIsSortOpen(false);
             }}
             className={optionClass(sortType === "name-desc")}
           >
-            Name (Z - A)
+            {t("sort.nameDescending")}
             {sortType === "name-desc" && (
               <span className="h-2 w-2 rounded-full bg-green-500" />
             )}

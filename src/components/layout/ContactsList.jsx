@@ -3,8 +3,7 @@ import EditContact from "../contacts/EditContact";
 import DeleteContact from "../contacts/DeleteContact";
 import { useEffect, useState } from "react";
 import GroupDelete from "../contacts/GroupDelete";
-import RestoreModal from "../modal/RestoreModal";
-import PermanentDeleteModal from "../modal/PermanentDeleteModal";
+import ConfirmationModal from "../modal/ConfirmationModal";
 import { useNavigate } from "react-router-dom";
 import SortedList from "../contacts/SortedList";
 import Pagination from "../elements/Pagination";
@@ -18,8 +17,10 @@ import {
   FiTrash2,
 } from "react-icons/fi";
 import { useContacts } from "../../hooks/useContacts";
+import { useLanguage } from "../../context/LanguageContext";
 
 function ContactsList({ activeView, searchQuery }) {
+  const { t } = useLanguage();
   const {
     contacts,
     loading,
@@ -94,9 +95,9 @@ function ContactsList({ activeView, searchQuery }) {
   const endIndex = startIndex + itemsPerPage;
   const paginatedContacts = sortedContacts.slice(startIndex, endIndex);
   const viewTitles = {
-    contacts: "Directory",
-    favorites: "Favorites",
-    trash: "Trash",
+    contacts: t("view.directory"),
+    favorites: t("view.favorites"),
+    trash: t("view.trash"),
   };
 
   useEffect(() => {
@@ -129,7 +130,7 @@ function ContactsList({ activeView, searchQuery }) {
               <button
                 type="button"
                 onClick={() => setViewContact("grid")}
-                aria-label="Grid view"
+                aria-label={t("list.gridView")}
                 aria-pressed={viewContact === "grid"}
                 className={`rounded-lg p-1.5 transition ${viewContact === "grid" ? "bg-slate-100 text-slate-900 dark:bg-slate-700 dark:text-white" : "text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"}`}
               >
@@ -138,7 +139,7 @@ function ContactsList({ activeView, searchQuery }) {
               <button
                 type="button"
                 onClick={() => setViewContact("flex")}
-                aria-label="List view"
+                aria-label={t("list.listView")}
                 aria-pressed={viewContact === "flex"}
                 className={`rounded-lg p-1.5 transition ${viewContact === "flex" ? "bg-slate-100 text-slate-900 dark:bg-slate-700 dark:text-white" : "text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"}`}
               >
@@ -162,7 +163,7 @@ function ContactsList({ activeView, searchQuery }) {
               }}
               className={`rounded-xl px-3 py-2 text-sm font-medium transition ${isSelectMode ? "bg-rose-50 text-rose-700 dark:bg-rose-400/10 dark:text-rose-300" : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"}`}
             >
-              {isSelectMode ? "Cancel" : "Select"}
+              {isSelectMode ? t("list.cancelSelect") : t("list.select")}
             </button>
           )}
         </div>
@@ -170,7 +171,7 @@ function ContactsList({ activeView, searchQuery }) {
 
       {isSelectMode && activeView !== "trash" && (
         <p className="mb-4 rounded-xl bg-sky-50 px-4 py-3 text-sm font-medium text-sky-800 dark:bg-sky-400/10 dark:text-sky-200">
-          Select contacts by clicking them. {selectedUsers.length} selected.
+          {t("list.selectionPrompt", { count: selectedUsers.length })}
         </p>
       )}
       {loading ? (
@@ -178,7 +179,7 @@ function ContactsList({ activeView, searchQuery }) {
           role="status"
           className="rounded-2xl border border-dashed border-slate-300 px-4 py-12 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400"
         >
-          Loading contacts...
+          {t("list.loading")}
         </p>
       ) : error ? (
         <div
@@ -191,16 +192,16 @@ function ContactsList({ activeView, searchQuery }) {
             onClick={refreshContacts}
             className="rounded-lg px-3 py-2 font-semibold hover:bg-rose-100 dark:hover:bg-rose-400/10"
           >
-            Retry
+            {t("common.retry")}
           </button>
         </div>
       ) : paginatedContacts.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-slate-300 px-4 py-12 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
           {activeView === "trash"
-            ? "Your trash is empty."
+            ? t("list.emptyTrash")
             : activeView === "favorites"
-              ? "You have no favorite contacts yet."
-              : "No contacts found."}
+              ? t("list.emptyFavorites")
+              : t("list.empty")}
         </p>
       ) : (
         <div
@@ -212,7 +213,7 @@ function ContactsList({ activeView, searchQuery }) {
         >
           {paginatedContacts.map((contact) => {
             const fullName =
-              contact.fullName || contact.name || "Unnamed contact";
+              contact.fullName || contact.name || t("contact.unnamed");
             const isSelected = selectedUsers.includes(contact.id);
             const isTrashView = activeView === "trash";
             const isGridView = viewContact === "grid";
@@ -256,7 +257,10 @@ function ContactsList({ activeView, searchQuery }) {
                     className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-sm font-semibold transition ${isSelected ? "bg-sky-200 text-sky-800 dark:bg-sky-400/20 dark:text-sky-200" : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200"}`}
                   >
                     {isSelected ? (
-                      <FiCheckCircle aria-label="Selected" size={22} />
+                      <FiCheckCircle
+                        aria-label={t("list.selected")}
+                        size={22}
+                      />
                     ) : (
                       <ContactAvatar
                         avatar={contact.avatar}
@@ -271,17 +275,19 @@ function ContactsList({ activeView, searchQuery }) {
                       {fullName}
                     </p>
                     <p className="mt-0.5 truncate text-sm text-slate-500 dark:text-slate-400">
-                      ({contact.job || "No job title"})
+                      ({contact.job || t("common.noJobTitle")})
                     </p>
                     <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
                       {contact.phone}
                     </p>
                   </div>
                   {!isGridView && (
-                    <div className="hidden min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-1.5 border-l border-slate-200 pl-4 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400 sm:grid">
-                      <p className="truncate">{contact.email || "No email"}</p>
+                    <div className="hidden min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-1.5 border-s border-slate-200 ps-4 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400 sm:grid">
                       <p className="truncate">
-                        {contact.company || "No company"}
+                        {contact.email || t("common.noEmail")}
+                      </p>
+                      <p className="truncate">
+                        {contact.company || t("common.noCompany")}
                       </p>
                     </div>
                   )}
@@ -298,25 +304,29 @@ function ContactsList({ activeView, searchQuery }) {
                       <button
                         type="button"
                         onClick={() => setRestoreContact(contact)}
-                        aria-label={`Restore ${fullName}`}
-                        title="Restore contact"
+                        aria-label={t("list.restoreFor", { name: fullName })}
+                        title={t("list.restoreTitle")}
                         className="inline-flex items-center gap-2 rounded-lg p-2 text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-400/10"
                       >
                         <FiRotateCcw aria-hidden="true" size={18} />
                         {!isGridView && (
-                          <span className="hidden lg:inline">Restore</span>
+                          <span className="hidden lg:inline">
+                            {t("action.restore")}
+                          </span>
                         )}
                       </button>
                       <button
                         type="button"
                         onClick={() => setPermanentDeleteContact(contact)}
-                        aria-label={`Delete ${fullName} permanently`}
-                        title="Delete permanently"
+                        aria-label={t("list.deleteFor", { name: fullName })}
+                        title={t("list.deleteTitle")}
                         className="inline-flex items-center gap-2 rounded-lg p-2 text-rose-600 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-400/10"
                       >
                         <FiTrash2 aria-hidden="true" size={18} />
                         {!isGridView && (
-                          <span className="hidden lg:inline">Delete</span>
+                          <span className="hidden lg:inline">
+                            {t("action.delete")}
+                          </span>
                         )}
                       </button>
                     </>
@@ -329,13 +339,13 @@ function ContactsList({ activeView, searchQuery }) {
                             onClick={() => toggleFavorite(contact.id)}
                             aria-label={
                               contact.isFavorite
-                                ? "Remove from favorites"
-                                : "Add to favorites"
+                                ? t("favorite.remove")
+                                : t("favorite.add")
                             }
                             title={
                               contact.isFavorite
-                                ? "Remove from favorites"
-                                : "Add to favorites"
+                                ? t("favorite.remove")
+                                : t("favorite.add")
                             }
                             className={`inline-flex items-center gap-2 rounded-lg p-2 transition ${contact.isFavorite ? "bg-rose-50 text-rose-600 hover:bg-rose-100 dark:bg-rose-400/10 dark:text-rose-300 dark:hover:bg-rose-400/20" : "text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700"}`}
                           >
@@ -349,8 +359,8 @@ function ContactsList({ activeView, searchQuery }) {
                             {!isGridView && (
                               <span className="hidden lg:inline">
                                 {contact.isFavorite
-                                  ? "Favorite"
-                                  : "Add favorite"}
+                                  ? t("favorite.label")
+                                  : t("favorite.addLabel")}
                               </span>
                             )}
                           </button>
@@ -366,7 +376,9 @@ function ContactsList({ activeView, searchQuery }) {
                       )}
                       {isSelectMode && (
                         <span className="text-xs font-medium text-slate-500">
-                          {isSelected ? "Selected" : "Click to select"}
+                          {isSelected
+                            ? t("list.selected")
+                            : t("list.clickToSelect")}
                         </span>
                       )}
                     </>
@@ -380,29 +392,42 @@ function ContactsList({ activeView, searchQuery }) {
       {sortedContacts.length > 0 && (
         <Pagination
           currentPage={displayedPage}
-          setCurrentPage={setCurrentPage}
-          sortedContacts={sortedContacts}
-          startIndex={startIndex}
-          endIndex={endIndex}
-          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          totalItems={sortedContacts.length}
+          itemsPerPage={itemsPerPage}
         />
       )}
       {restoreContact && (
-        <RestoreModal
-          contact={restoreContact}
+        <ConfirmationModal
+          title={t("modal.restoreContact")}
+          message={t("modal.restoreMessage", {
+            name:
+              restoreContact.fullName ||
+              restoreContact.name ||
+              t("contact.unnamed"),
+          })}
+          confirmLabel={t("action.restore")}
+          pendingLabel={t("action.restoring")}
+          errorMessageKey="error.restoreFailed"
+          variant="success"
           onConfirm={() => restoreContacts(restoreContact.id)}
-          setModalOpen={(isOpen) => {
-            if (!isOpen) setRestoreContact(null);
-          }}
+          onClose={() => setRestoreContact(null)}
         />
       )}
       {permanentDeleteContact && (
-        <PermanentDeleteModal
-          contact={permanentDeleteContact}
+        <ConfirmationModal
+          title={t("modal.permanentDeleteContact")}
+          message={t("modal.permanentDeleteMessage", {
+            name:
+              permanentDeleteContact.fullName ||
+              permanentDeleteContact.name ||
+              t("contact.unnamed"),
+          })}
+          confirmLabel={t("action.deletePermanently")}
+          pendingLabel={t("action.deleting")}
+          errorMessageKey="error.permanentDeleteFailed"
           onConfirm={() => permanentlyDelete(permanentDeleteContact.id)}
-          setModalOpen={(isOpen) => {
-            if (!isOpen) setPermanentDeleteContact(null);
-          }}
+          onClose={() => setPermanentDeleteContact(null)}
         />
       )}
     </section>

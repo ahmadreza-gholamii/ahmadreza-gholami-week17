@@ -1,10 +1,32 @@
-import ContactForm from "../contacts/ContactForm";
+/* eslint-disable react/prop-types */
+import { useEffect, useId } from "react";
 
-// eslint-disable-next-line react/prop-types
-function Modal({ title, setModalOpen, selectedContact }) {
+function Modal({
+  title,
+  description,
+  onClose,
+  children,
+  panelClassName = "max-w-2xl max-h-[92vh] overflow-y-auto border-sky-400 p-4 sm:p-6 dark:border-sky-500/70",
+  headerClassName = "mb-5",
+  titleClassName = "text-xl font-bold",
+  descriptionClassName = "mt-1 text-sm text-slate-500 dark:text-slate-400",
+}) {
+  const titleId = useId();
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
   const handleBackdropClick = (e) => {
     if (e.target === e.currentTarget) {
-      setModalOpen(false);
+      onClose();
     }
   };
 
@@ -16,30 +38,23 @@ function Modal({ title, setModalOpen, selectedContact }) {
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby="contact-modal-title"
-        className={`my-auto w-full max-w-2xl rounded-3xl border border-sky-400 bg-white p-4 shadow-2xl dark:border-sky-500/70 dark:bg-slate-900 sm:p-6 ${
-          selectedContact
-            ? "max-sm:max-h-[calc(100dvh-1.5rem)] max-sm:overflow-y-auto"
-            : "max-h-[92vh] overflow-y-auto"
-        }`}
+        aria-labelledby={titleId}
+        className={`my-auto w-full rounded-3xl border bg-white shadow-2xl dark:bg-slate-900 ${panelClassName}`}
       >
-        <div className="mb-5">
+        <div className={headerClassName}>
           <h2
-            id="contact-modal-title"
-            className="text-xl font-bold tracking-tight text-slate-900 dark:text-white"
+            id={titleId}
+            className={`tracking-tight text-slate-900 dark:text-white ${titleClassName}`}
           >
             {title}
           </h2>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            {selectedContact
-              ? "Update your contact details."
-              : "Add a new contact to your address book."}
-          </p>
+          {description && (
+            <p className={descriptionClassName}>
+              {description}
+            </p>
+          )}
         </div>
-        <ContactForm
-          setModalOpen={setModalOpen}
-          selectedContact={selectedContact}
-        />
+        {children}
       </div>
     </div>
   );

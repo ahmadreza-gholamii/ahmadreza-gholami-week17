@@ -3,9 +3,12 @@ import Header from "./Header";
 import Sidebar from "./Sidebar";
 import ContactsList from "./ContactsList";
 import Modal from "../modal/Modal";
+import ContactForm from "../contacts/ContactForm";
+import { useLanguage } from "../../context/LanguageContext";
 
 // eslint-disable-next-line react/prop-types
 function MainLayout({ isDarkMode, onToggleTheme }) {
+  const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeView, setActiveView] = useState("contacts");
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -34,9 +37,12 @@ function MainLayout({ isDarkMode, onToggleTheme }) {
       </div>
       {addModalOpen && (
         <Modal
-          title="Add Contact"
-          setModalOpen={setAddModalOpen}
-        />
+          title={t("modal.addContact")}
+          description={t("modal.addContactDescription")}
+          onClose={() => setAddModalOpen(false)}
+        >
+          <ContactForm setModalOpen={setAddModalOpen} />
+        </Modal>
       )}
     </main>
   );

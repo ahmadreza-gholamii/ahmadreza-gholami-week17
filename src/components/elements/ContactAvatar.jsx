@@ -1,7 +1,9 @@
 /* eslint-disable react/prop-types */
 import { CONTACT_AVATARS } from "./contactAvatars";
+import { useLanguage } from "../../context/LanguageContext";
 
 function ContactAvatar({ avatar, fullName, size = "md", className = "" }) {
+  const { t } = useLanguage();
   const selectedAvatar = CONTACT_AVATARS.find((item) => item.id === avatar);
   const sizeClasses = {
     sm: "h-12 w-12 rounded-2xl text-lg",
@@ -12,6 +14,7 @@ function ContactAvatar({ avatar, fullName, size = "md", className = "" }) {
   return (
     <div
       className={`flex shrink-0 items-center justify-center font-bold ${sizeClasses[size]} ${className}`}
+      role="img"
       style={
         selectedAvatar
           ? {
@@ -20,7 +23,11 @@ function ContactAvatar({ avatar, fullName, size = "md", className = "" }) {
             }
           : undefined
       }
-      aria-label={selectedAvatar ? `${selectedAvatar.label} avatar` : undefined}
+      aria-label={
+        selectedAvatar
+          ? t("avatar.named", { name: t(`avatar.${selectedAvatar.id}`) })
+          : t("avatar.initialsFor", { name: fullName })
+      }
     >
       {selectedAvatar ? (
         <span aria-hidden="true">{selectedAvatar.emoji}</span>

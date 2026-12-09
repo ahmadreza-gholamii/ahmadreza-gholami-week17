@@ -1,5 +1,6 @@
-import PropTypes from "prop-types";
+/* eslint-disable react/prop-types */
 import { FiArrowLeft, FiArrowRight, FiCheck, FiLoader } from "react-icons/fi";
+import { useLanguage } from "../../../context/LanguageContext";
 
 const buttonClassName =
   "inline-flex min-h-10 min-w-20 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-3 py-2 text-sm font-semibold transition";
@@ -14,10 +15,12 @@ function FormActions({
   mode,
   primaryLabel,
   isSubmitting,
+  isFinalStep,
   onCancel,
   onBack,
   onPrimary,
 }) {
+  const { t } = useLanguage();
   const hasBack = mode === "optional" || mode === "avatar";
 
   return (
@@ -25,41 +28,45 @@ function FormActions({
       <div className="flex gap-2">
         <button
           type="button"
+          disabled={isSubmitting}
           onClick={onCancel}
           className={`${buttonClassName} ${cancelClassName}`}
         >
-          Cancel
+          {t("common.cancel")}
         </button>
         {hasBack && (
           <button
             type="button"
+            disabled={isSubmitting}
             onClick={onBack}
             className={`${buttonClassName} ${backClassName}`}
           >
-            <FiArrowLeft aria-hidden="true" size={14} /> Back
+            <FiArrowLeft
+              aria-hidden="true"
+              size={14}
+              className="rtl:rotate-180"
+            />{" "}
+            {t("common.back")}
           </button>
         )}
       </div>
       <button
-        type={mode === "avatar" || mode === "edit" ? "submit" : "button"}
+        type="button"
         disabled={isSubmitting}
-        onClick={
-          mode === "avatar" || mode === "edit"
-            ? undefined
-            : (event) => {
-                event.preventDefault();
-                onPrimary();
-              }
-        }
+        onClick={onPrimary}
         className={`${buttonClassName} ${primaryClassName} disabled:cursor-wait disabled:opacity-60`}
       >
-        {isSubmitting ? "Saving..." : primaryLabel}
+        {isSubmitting ? t("form.saving") : primaryLabel}
         {isSubmitting ? (
           <FiLoader aria-hidden="true" className="animate-spin" size={16} />
-        ) : mode === "avatar" || mode === "edit" ? (
+        ) : isFinalStep ? (
           <FiCheck aria-hidden="true" size={14} />
         ) : (
-          <FiArrowRight aria-hidden="true" size={14} />
+          <FiArrowRight
+            aria-hidden="true"
+            size={14}
+            className="rtl:rotate-180"
+          />
         )}
       </button>
     </div>
@@ -67,12 +74,3 @@ function FormActions({
 }
 
 export default FormActions;
-
-FormActions.propTypes = {
-  mode: PropTypes.oneOf(["first", "optional", "avatar", "edit"]).isRequired,
-  primaryLabel: PropTypes.string.isRequired,
-  isSubmitting: PropTypes.bool,
-  onCancel: PropTypes.func.isRequired,
-  onBack: PropTypes.func,
-  onPrimary: PropTypes.func,
-};
