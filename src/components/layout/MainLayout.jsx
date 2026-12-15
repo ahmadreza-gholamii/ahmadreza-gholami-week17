@@ -12,6 +12,7 @@ function MainLayout({ isDarkMode, onToggleTheme }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeView, setActiveView] = useState("contacts");
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [isSavingContact, setIsSavingContact] = useState(false);
 
   return (
     <main className="min-h-screen bg-slate-100 p-3 transition-colors dark:bg-slate-950 sm:p-6 lg:p-8">
@@ -40,8 +41,12 @@ function MainLayout({ isDarkMode, onToggleTheme }) {
           title={t("modal.addContact")}
           description={t("modal.addContactDescription")}
           onClose={() => setAddModalOpen(false)}
+          canClose={!isSavingContact}
         >
-          <ContactForm setModalOpen={setAddModalOpen} />
+          <ContactForm
+            setModalOpen={setAddModalOpen}
+            onSavingChange={setIsSavingContact}
+          />
         </Modal>
       )}
     </main>

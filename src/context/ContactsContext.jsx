@@ -18,6 +18,26 @@ import { getErrorDescriptor } from "../i18n/errors";
 
 export const ContactsContext = createContext(null);
 
+async function settleContactMutations(ids, mutation) {
+  const results = await Promise.all(
+    ids.map(async (id) => {
+      try {
+        await mutation(id);
+        return { id, status: "fulfilled" };
+      } catch (error) {
+        return { id, status: "rejected", error };
+      }
+    }),
+  );
+
+  return {
+    successfulIds: results
+      .filter((result) => result.status === "fulfilled")
+      .map((result) => result.id),
+    failures: results.filter((result) => result.status === "rejected"),
+  };
+}
+
 // eslint-disable-next-line react/prop-types
 export function ContactsProvider({ children }) {
   const [state, dispatch] = useReducer(contactsReducer, initialState);
@@ -69,62 +89,88 @@ export function ContactsProvider({ children }) {
       toast.success(t("toast.contactCreated"));
       return createdContact;
     } catch (error) {
-      dispatch({ type: "FETCH_ERROR", payload: getErrorDescriptor(error) });
+      dispatch({ type: "MUTATION_ERROR", payload: getErrorDescriptor(error) });
       toast.error(t("error.saveFailed"));
       throw error;
     }
   };
 
   const deleteContacts = async (ids) => {
-    const selectedIds = Array.isArray(ids) ? ids : [ids];
-    try {
-      await Promise.all(
-        selectedIds.map((id) => updateContact(id, { isDeleted: true })),
-      );
-      dispatch({
-        type: "SOFT_DELETE_CONTACTS",
-        payload: selectedIds,
-      });
-      toast.success(t("toast.movedToTrash"));
-    } catch (error) {
-      dispatch({ type: "FETCH_ERROR", payload: getErrorDescriptor(error) });
-      toast.error(t("error.moveToTrashFailed"));
-      throw error;
+    const selectedIds = [
+      ...new Set((Array.isArray(ids) ? ids : [ids]).filter((id) => id != null)),
+    ];
+    if (selectedIds.length === 0) return;
+
+    const { successfulIds, failures } = await settleContactMutations(
+      selectedIds,
+      (id) => updateContact(id, { isDeleted: true }),
+    );
+    if (successfulIds.length > 0) {
+      dispatch({ type: "SOFT_DELETE_CONTACTS", payload: successfulIds });
     }
+    if (failures.length > 0) {
+      const error = failures[0].error;
+      dispatch({
+        type: "MUTATION_ERROR",
+        payload: getErrorDescriptor(error),
+      });
+      toast.error(t("error.moveToTrashFailed"));
+      throw error instanceof Error ? error : new Error(String(error));
+    }
+    toast.success(t("toast.movedToTrash"));
   };
 
   const restoreContacts = async (ids) => {
-    const selectedIds = Array.isArray(ids) ? ids : [ids];
-    try {
-      await Promise.all(
-        selectedIds.map((id) => updateContact(id, { isDeleted: false })),
-      );
-      dispatch({
-        type: "RESTORE_CONTACTS",
-        payload: selectedIds,
-      });
-      toast.success(t("toast.contactRestored"));
-    } catch (error) {
-      dispatch({ type: "FETCH_ERROR", payload: getErrorDescriptor(error) });
-      toast.error(t("error.restoreFailed"));
-      throw error;
+    const selectedIds = [
+      ...new Set((Array.isArray(ids) ? ids : [ids]).filter((id) => id != null)),
+    ];
+    if (selectedIds.length === 0) return;
+
+    const { successfulIds, failures } = await settleContactMutations(
+      selectedIds,
+      (id) => updateContact(id, { isDeleted: false }),
+    );
+    if (successfulIds.length > 0) {
+      dispatch({ type: "RESTORE_CONTACTS", payload: successfulIds });
     }
+    if (failures.length > 0) {
+      const error = failures[0].error;
+      dispatch({
+        type: "MUTATION_ERROR",
+        payload: getErrorDescriptor(error),
+      });
+      toast.error(t("error.restoreFailed"));
+      throw error instanceof Error ? error : new Error(String(error));
+    }
+    toast.success(t("toast.contactRestored"));
   };
 
   const permanentlyDelete = async (ids) => {
-    const selectedIds = Array.isArray(ids) ? ids : [ids];
-    try {
-      await Promise.all(selectedIds.map((id) => deleteContact(id)));
+    const selectedIds = [
+      ...new Set((Array.isArray(ids) ? ids : [ids]).filter((id) => id != null)),
+    ];
+    if (selectedIds.length === 0) return;
+
+    const { successfulIds, failures } = await settleContactMutations(
+      selectedIds,
+      deleteContact,
+    );
+    if (successfulIds.length > 0) {
       dispatch({
         type: "PERMANENT_DELETE_CONTACTS",
-        payload: selectedIds,
+        payload: successfulIds,
       });
-      toast.success(t("toast.contactDeleted"));
-    } catch (error) {
-      dispatch({ type: "FETCH_ERROR", payload: getErrorDescriptor(error) });
-      toast.error(t("error.permanentDeleteFailed"));
-      throw error;
     }
+    if (failures.length > 0) {
+      const error = failures[0].error;
+      dispatch({
+        type: "MUTATION_ERROR",
+        payload: getErrorDescriptor(error),
+      });
+      toast.error(t("error.permanentDeleteFailed"));
+      throw error instanceof Error ? error : new Error(String(error));
+    }
+    toast.success(t("toast.contactDeleted"));
   };
 
   const toggleFavorite = async (id) => {
@@ -139,7 +185,7 @@ export function ContactsProvider({ children }) {
         payload: updatedContact,
       });
     } catch (error) {
-      dispatch({ type: "FETCH_ERROR", payload: getErrorDescriptor(error) });
+      dispatch({ type: "MUTATION_ERROR", payload: getErrorDescriptor(error) });
       toast.error(t("error.favoriteFailed"));
       throw error;
     }
@@ -156,7 +202,12 @@ export function ContactsProvider({ children }) {
   const value = {
     contacts: state.contacts,
     loading: state.loading,
-    error: state.error ? t(state.error.key, state.error.values) : null,
+    error: state.fetchError
+      ? t(state.fetchError.key, state.fetchError.values)
+      : null,
+    mutationError: state.mutationError
+      ? t(state.mutationError.key, state.mutationError.values)
+      : null,
     dispatch,
     refreshContacts,
     saveContact,

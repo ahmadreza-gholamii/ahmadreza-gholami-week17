@@ -1,6 +1,9 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useState } from "react";
-import { validateNoRepeat } from "../../utils/validation";
+import {
+  findDuplicatePhonePath,
+  getAdditionalPhonesForForm,
+} from "../../utils/validation";
 import ProgressIndicator from "./contact-form/ProgressIndicator";
 import PrimaryFields from "./contact-form/PrimaryFields";
 import OptionalFields from "./contact-form/OptionalFields";
@@ -16,6 +19,7 @@ import { localizeError } from "../../i18n/errors";
 const initialFormData = {
   fullName: "",
   phone: "",
+  additionalPhones: [],
   email: "",
   company: "",
   job: "",
@@ -24,7 +28,7 @@ const initialFormData = {
   isFavorite: false,
 };
 
-function ContactForm({ setModalOpen, selectedContact }) {
+function ContactForm({ setModalOpen, selectedContact, onSavingChange }) {
   const { contacts, saveContact } = useContacts();
   const { t } = useLanguage();
   const isEditing = Boolean(selectedContact);
@@ -32,6 +36,7 @@ function ContactForm({ setModalOpen, selectedContact }) {
   const [submitError, setSubmitError] = useState(null);
   const {
     register,
+    control,
     handleSubmit,
     watch,
     setValue,
@@ -57,6 +62,9 @@ function ContactForm({ setModalOpen, selectedContact }) {
             ...initialFormData,
             ...selectedContact,
             fullName: selectedContact.fullName ?? selectedContact.name ?? "",
+            additionalPhones: getAdditionalPhonesForForm(
+              selectedContact.additionalPhones,
+            ),
           }
         : initialFormData,
     );
@@ -65,47 +73,70 @@ function ContactForm({ setModalOpen, selectedContact }) {
     setStep(1);
   }, [selectedContact, reset, clearErrors]);
 
-  const validatePhoneIsUnique = () => {
-    const phoneErrorKey = validateNoRepeat(
+  const validatePhoneNumbersAreUnique = () => {
+    const additionalPhones = watch("additionalPhones") || [];
+    const phonePaths = [
       "phone",
-      watch("phone"),
+      ...additionalPhones.map((_, index) => `additionalPhones.${index}.number`),
+    ];
+    const duplicatePath = findDuplicatePhonePath(
+      [
+        { path: "phone", value: watch("phone") },
+        ...additionalPhones.map((phone, index) => ({
+          path: `additionalPhones.${index}.number`,
+          value: phone.number,
+        })),
+      ],
       contacts,
       selectedContact,
     );
-    const phoneError = phoneErrorKey ? t(phoneErrorKey) : "";
-
-    if (phoneError) {
-      setError("phone", {
+    if (duplicatePath) {
+      setError(duplicatePath, {
         type: "manual",
-        message: phoneError,
+        message: "validation.phoneDuplicate",
       });
       return false;
     }
 
-    clearErrors("phone");
+    clearErrors(phonePaths);
     return true;
   };
 
   const submitHandler = async (data) => {
-    if (!validatePhoneIsUnique()) return;
+    if (!validatePhoneNumbersAreUnique()) return;
 
     setSubmitError(null);
+    onSavingChange?.(true);
 
     try {
-      await saveContact(data, selectedContact);
+      await saveContact(
+        {
+          ...data,
+          additionalPhones: data.additionalPhones.filter((phone) =>
+            phone.number.trim(),
+          ),
+        },
+        selectedContact,
+      );
       setModalOpen(false);
     } catch (error) {
       setSubmitError(error);
+    } finally {
+      onSavingChange?.(false);
     }
   };
 
   const handleFormSubmit = handleSubmit(submitHandler);
 
   const goToOptionalStep = async () => {
-    const isValid = await trigger(["fullName", "phone"]);
+    const isValid = await trigger([
+      "fullName",
+      "phone",
+      "additionalPhones",
+    ]);
 
     if (!isValid) return;
-    if (!validatePhoneIsUnique()) return;
+    if (!validatePhoneNumbersAreUnique()) return;
 
     setStep(2);
   };
@@ -167,9 +198,13 @@ function ContactForm({ setModalOpen, selectedContact }) {
         )}
         {isEditing ? (
           <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
-            <PrimaryFields register={register} errors={errors} />
+            <PrimaryFields register={register} control={control} errors={errors} />
             <div className="sm:col-span-2">
-              <OptionalFields register={register} errors={errors} />
+              <OptionalFields
+                register={register}
+                errors={errors}
+                gridClassName="grid-cols-1 md:grid-cols-2"
+              />
             </div>
             <div className="sm:col-span-2">
               <AvatarPicker
@@ -182,7 +217,7 @@ function ContactForm({ setModalOpen, selectedContact }) {
           </div>
         ) : step === 1 ? (
           <div className="grid gap-4 sm:grid-cols-2">
-            <PrimaryFields register={register} errors={errors} />
+            <PrimaryFields register={register} control={control} errors={errors} />
           </div>
         ) : step === 2 ? (
           <OptionalFields register={register} errors={errors} />

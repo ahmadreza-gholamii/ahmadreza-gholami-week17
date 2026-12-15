@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { useState } from "react";
 import MainLayout from "./components/layout/MainLayout";
 import ContactDetails from "./components/contacts/ContactDetails";
+import NotFound from "./components/layout/NotFound";
 import { Toaster } from "react-hot-toast";
 
 function App() {
@@ -35,6 +36,7 @@ function App() {
             }
           />
           <Route path="/contacts/:id" element={<ContactDetails />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </div>
       <Toaster theme={isDarkMode ? "dark" : "light"} />

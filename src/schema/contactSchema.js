@@ -1,5 +1,19 @@
 import * as yup from "yup";
-import { normalizePhone } from "../utils/validation";
+import {
+  ADDITIONAL_PHONE_TYPES,
+  normalizePhone,
+} from "../utils/validation";
+
+const isValidIranianPhone = (value) => {
+  if (!value) return true;
+  return /^09\d{9}$/.test(normalizePhone(value));
+};
+
+const optionalPhoneSchema = yup
+  .string()
+  .trim()
+  .test("valid-iranian-phone", "validation.phoneInvalid", isValidIranianPhone)
+  .default("");
 
 const contactSchema = yup.object({
   fullName: yup
@@ -14,12 +28,19 @@ const contactSchema = yup.object({
     .test(
       "valid-iranian-phone",
       "validation.phoneInvalid",
-      (value) => {
-        if (!value) return true;
-        return /^09\d{9}$/.test(normalizePhone(value));
-      },
+      isValidIranianPhone,
     )
     .default(""),
+  additionalPhones: yup
+    .array()
+    .of(
+      yup.object({
+        type: yup.string().oneOf(ADDITIONAL_PHONE_TYPES).required(),
+        number: optionalPhoneSchema,
+      }),
+    )
+    .max(ADDITIONAL_PHONE_TYPES.length)
+    .default([]),
   email: yup
     .string()
     .trim()

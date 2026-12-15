@@ -6,11 +6,11 @@ function SearchInput({ value, onChange }) {
   const { t } = useLanguage();
 
   return (
-    <label className="relative block w-full sm:max-w-sm lg:max-w-md">
+    <label className="relative block w-full ">
       <FiSearch
         aria-hidden="true"
         size={18}
-        className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+        className="pointer-events-none absolute inset-y-0 inset-s-3.5 top-1/2 -translate-y-1/2 text-slate-400"
       />
       <input
         type="text"

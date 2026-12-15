@@ -5,6 +5,7 @@ function Modal({
   title,
   description,
   onClose,
+  canClose = true,
   children,
   panelClassName = "max-w-2xl max-h-[92vh] overflow-y-auto border-sky-400 p-4 sm:p-6 dark:border-sky-500/70",
   headerClassName = "mb-5",
@@ -15,17 +16,17 @@ function Modal({
 
   useEffect(() => {
     const handleKeyDown = (event) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && canClose) {
         onClose();
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  }, [canClose, onClose]);
 
   const handleBackdropClick = (e) => {
-    if (e.target === e.currentTarget) {
+    if (e.target === e.currentTarget && canClose) {
       onClose();
     }
   };

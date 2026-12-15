@@ -13,6 +13,8 @@ import {
 import ContactAvatar from "../elements/ContactAvatar";
 import { useContacts } from "../../hooks/useContacts";
 import { useLanguage } from "../../context/LanguageContext";
+import { ADDITIONAL_PHONE_TYPES } from "../../utils/validation";
+import formatIranianPhone from "../../utils/formatPhone";
 
 function ContactDetails() {
   const { contacts, loading, error, refreshContacts, toggleFavorite } =
@@ -22,7 +24,11 @@ function ContactDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const contact = contacts.find((contact) => contact.id === id);
+  const contact = Array.isArray(contacts)
+    ? contacts.find(
+        (item) => item && String(item.id) === id,
+      )
+    : undefined;
 
   useEffect(() => {
     if (contact?.isDeleted) {
@@ -32,7 +38,7 @@ function ContactDetails() {
 
   if (contact?.isDeleted) return null;
 
-  if (loading || error || !contact) {
+  if (!contact) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-100 px-5 text-slate-900 dark:bg-slate-950 dark:text-white">
         <h1 className="text-2xl font-bold">
@@ -63,13 +69,34 @@ function ContactDetails() {
     );
   }
 
-  const fullName = contact.fullName || contact.name || t("contact.unnamed");
+  const fullName =
+    [contact.fullName, contact.name].find(
+      (name) => typeof name === "string" && name.trim(),
+    ) || t("contact.unnamed");
+  const additionalPhones = (
+    Array.isArray(contact.additionalPhones) ? contact.additionalPhones : []
+  )
+    .filter(
+      (phone) => typeof phone.number === "string" && phone.number.trim(),
+    )
+    .sort(
+      (a, b) =>
+        ADDITIONAL_PHONE_TYPES.indexOf(a.type) -
+        ADDITIONAL_PHONE_TYPES.indexOf(b.type),
+    );
   const details = [
     {
       label: t("form.phone"),
-      value: contact.phone || t("common.notProvided"),
+      value: contact.phone
+        ? formatIranianPhone(contact.phone)
+        : t("common.notProvided"),
       Icon: FiPhone,
     },
+    ...additionalPhones.map((phone) => ({
+      label: t(`form.phone${phone.type}`),
+      value: formatIranianPhone(phone.number),
+      Icon: FiPhone,
+    })),
     {
       label: t("form.email"),
       value: contact.email || t("common.notProvided"),

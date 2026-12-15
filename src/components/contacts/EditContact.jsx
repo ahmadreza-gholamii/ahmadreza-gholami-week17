@@ -8,6 +8,7 @@ import { useLanguage } from "../../context/LanguageContext";
 function EditContact({ contact, iconOnly = false }) {
   const { t } = useLanguage();
   const [editModalOpen, setEditModalOpen] = useState(false);
+  const [isSavingContact, setIsSavingContact] = useState(false);
   const fullName = contact.fullName || contact.name || t("contact.unnamed");
 
   return (
@@ -29,11 +30,13 @@ function EditContact({ contact, iconOnly = false }) {
           title={t("modal.editContact")}
           description={t("modal.editContactDescription")}
           onClose={() => setEditModalOpen(false)}
+          canClose={!isSavingContact}
           panelClassName="max-w-2xl border-sky-400 p-4 sm:p-6 dark:border-sky-500/70 max-sm:max-h-[calc(100dvh-1.5rem)] max-sm:overflow-y-auto"
         >
           <ContactForm
             setModalOpen={setEditModalOpen}
             selectedContact={contact}
+            onSavingChange={setIsSavingContact}
           />
         </Modal>
       )}
